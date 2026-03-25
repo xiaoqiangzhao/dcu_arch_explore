@@ -2,9 +2,6 @@
 cmake_minimum_required(VERSION 3.10)
 project(arch_explore VERSION 0.1.0 LANGUAGES CXX)
 
-# Set policy to allow linking to targets in parent directories
-cmake_policy(SET CMP0079 NEW)
-
 # C++ standard
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
