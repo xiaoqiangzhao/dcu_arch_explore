@@ -19,5 +19,8 @@ endif()
 set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release)
 
+# Enable testing
+enable_testing()
+
 # Add subdirectories
 add_subdirectory(src)
