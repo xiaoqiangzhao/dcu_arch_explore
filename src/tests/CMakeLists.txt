@@ -7,7 +7,9 @@ if(BUILD_TESTS)
     find_package(GTest REQUIRED)
 
     # Test executable
-    add_executable(arch_explore_tests)
+    add_executable(arch_explore_tests
+        dummy_test.cpp
+    )
 
     # Link libraries
     target_link_libraries(arch_explore_tests
