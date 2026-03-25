@@ -1,22 +1,15 @@
 #!/bin/bash
-
-# Setup script for arch_explore project
-# Creates build directory and runs cmake
+# scripts/setup.sh
 
 set -e
 
 echo "Setting up arch_explore project..."
 
-# Create build directory if it doesn't exist
-if [ ! -d "build" ]; then
-    echo "Creating build directory..."
-    mkdir -p build
-fi
-
-# Run cmake
+# Create build directory
+mkdir -p build
 cd build
-echo "Running cmake..."
-cmake ..
 
-echo "Setup complete!"
-echo "To build the project, run: cd build && make"
+# Configure with debug build
+cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON ..
+
+echo "Setup complete! Build with: cd build && make -j\$(nproc)"

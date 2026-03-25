@@ -1,19 +1,22 @@
 # src/tests/CMakeLists.txt
+# Only build tests if enabled
+option(BUILD_TESTS "Build tests" ON)
 
-# Test executable
-add_executable(tests
-    placeholder.cpp
-)
+if(BUILD_TESTS)
+    # Find GoogleTest
+    find_package(GTest REQUIRED)
 
-# Link with core and utils libraries
-target_link_libraries(tests core utils)
+    # Test executable
+    add_executable(arch_explore_tests)
 
-# Test source files will be added here
-# target_sources(tests PRIVATE
-#     test_wmma.cpp
-#     test_tensor_core.cpp
-#     test_shared_memory.cpp
-#     test_matrix_load_store.cpp
-#     test_logger.cpp
-#     test_perf_metrics.cpp
-# )
+    # Link libraries
+    target_link_libraries(arch_explore_tests
+        PRIVATE
+            arch_explore_core
+            GTest::gtest
+            GTest::gtest_main
+    )
+
+    # Add test
+    add_test(NAME arch_explore_tests COMMAND arch_explore_tests)
+endif()

@@ -1,7 +1,10 @@
-# Build directories
+# .gitignore
+# Build artifacts
 build/
-bin/
-lib/
+*.o
+*.a
+*.so
+*.dylib
 
 # IDE files
 .vscode/
@@ -10,28 +13,19 @@ lib/
 *.swo
 
 # Compiled files
-*.o
-*.so
-*.a
-*.dylib
+*.out
+*.exe
 
-# Executables (actual executable files, not directories)
-/tests
-tests.exe
-
-# CMake files
+# CMake
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
 Makefile
-CTestTestfile.cmake
+compile_commands.json
 
 # Log files
 *.log
 
-# Temporary files
-*.tmp
-*.temp
-
-# macOS
+# OS files
 .DS_Store
+Thumbs.db

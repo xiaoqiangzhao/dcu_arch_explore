@@ -1,17 +1,15 @@
 # src/utils/CMakeLists.txt
+# Utilities library (logging, etc.)
+add_library(arch_explore_utils)
 
-# Utility library for logging, debugging, and performance measurement
-add_library(utils STATIC
-    placeholder.cpp
+# Source files will be added in later tasks
+target_sources(arch_explore_utils
+    PRIVATE
+        # To be added
 )
 
-# Target properties
-target_include_directories(utils PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-
-# Source files will be added here as we implement utilities
-# target_sources(utils PRIVATE
-#     logger.cpp
-#     debug.cpp
-#     perf_metrics.cpp
-#     data_layout.cpp
-# )
+# Link to main library
+target_link_libraries(arch_explore_core
+    PRIVATE
+        arch_explore_utils
+)

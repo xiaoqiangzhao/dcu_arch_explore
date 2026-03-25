@@ -1,17 +1,15 @@
 # src/core/CMakeLists.txt
+# Core utilities library
+add_library(arch_explore_core_utils)
 
-# Core library for WMMA hardware models
-add_library(core STATIC
-    placeholder.cpp
+# Source files will be added in later tasks
+target_sources(arch_explore_core_utils
+    PRIVATE
+        # To be added
 )
 
-# Target properties
-target_include_directories(core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-
-# Source files will be added here as we implement the WMMA components
-# target_sources(core PRIVATE
-#     wmma.cpp
-#     tensor_core.cpp
-#     shared_memory.cpp
-#     matrix_load_store.cpp
-# )
+# Link to main library
+target_link_libraries(arch_explore_core
+    PRIVATE
+        arch_explore_core_utils
+)
