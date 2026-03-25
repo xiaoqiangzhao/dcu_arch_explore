@@ -2,10 +2,18 @@
 # Utilities library (logging, etc.)
 add_library(arch_explore_utils)
 
-# Source files will be added in later tasks
+# Add to src/utils/CMakeLists.txt after add_library line
 target_sources(arch_explore_utils
     PRIVATE
-        dummy.cpp
+        logging/logger.cpp
+        logging/public_interface.cpp  # Add this
+)
+
+target_include_directories(arch_explore_utils
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../include
 )
 
 # Link to main library
