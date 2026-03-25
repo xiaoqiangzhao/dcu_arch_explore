@@ -14,16 +14,28 @@ public:
 
     void configure(const LoggerConfig& config) {
         std::lock_guard<std::mutex> lock(mutex_);
-        config_ = config;
 
-        // Reopen file if needed
-        if (config_.log_file != current_file_) {
+        // Only reopen file if name changed
+        if (config.log_file != current_file_) {
+            std::ofstream test(config.log_file, std::ios::app);
+            if (!test) {
+                // Log error to stderr since file logging might not work
+                std::cerr << "ERROR: Cannot open log file: " << config.log_file << std::endl;
+                // Don't update current_file_ on failure
+                return;
+            }
+
+            // Close existing file if open
             if (file_stream_.is_open()) {
                 file_stream_.close();
             }
-            file_stream_.open(config_.log_file, std::ios::app);
-            current_file_ = config_.log_file;
+
+            // Open new file
+            file_stream_.open(config.log_file, std::ios::app);
+            current_file_ = config.log_file;
         }
+
+        config_ = config;
     }
 
     void log(LogLevel level, const char* file, int line,
@@ -34,7 +46,13 @@ public:
         auto time = std::chrono::system_clock::to_time_t(now);
 
         std::stringstream ss;
-        ss << std::put_time(std::localtime(&time), "[%Y-%m-%d %H:%M:%S]");
+        std::tm tm;
+#ifdef _WIN32
+        localtime_s(&tm, &time);
+#else
+        localtime_r(&time, &tm);
+#endif
+        ss << std::put_time(&tm, "[%Y-%m-%d %H:%M:%S]");
 
         // Add level
         ss << "[" << level_to_string(level) << "]";
@@ -104,9 +122,9 @@ private:
 
 // Logger singleton implementation
 Logger::Logger() : impl_(std::make_unique<Impl>()) {}
-Logger::~Logger() = default;
+Logger::~Logger() noexcept = default;
 
-Logger& Logger::instance() {
+Logger& Logger::instance() noexcept {
     static Logger instance;
     return instance;
 }

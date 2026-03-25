@@ -12,7 +12,7 @@ namespace arch_explore::utils {
 
 class Logger {
 public:
-    static Logger& instance();
+    static Logger& instance() noexcept;
 
     void configure(const LoggerConfig& config);
     void log(LogLevel level, const char* file, int line,
@@ -20,7 +20,7 @@ public:
 
 private:
     Logger();
-    ~Logger();
+    ~Logger() noexcept;
 
     // Disable copying
     Logger(const Logger&) = delete;
