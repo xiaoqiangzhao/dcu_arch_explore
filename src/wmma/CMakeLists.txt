@@ -2,7 +2,7 @@
 add_library(arch_explore_wmma
     tensor_core.cpp
     wmma_instruction.cpp
-    # performance.cpp
+    performance.cpp
 )
 
 # Link dependencies
