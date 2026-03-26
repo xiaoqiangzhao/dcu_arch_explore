@@ -9,6 +9,7 @@ if(BUILD_TESTS)
     # Test executable
     add_executable(arch_explore_tests
         dummy_test.cpp
+        test_types.cpp
     )
 
     # Link libraries

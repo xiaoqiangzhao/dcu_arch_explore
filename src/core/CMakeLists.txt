@@ -5,7 +5,14 @@ add_library(arch_explore_core_utils)
 # Source files will be added in later tasks
 target_sources(arch_explore_core_utils
     PRIVATE
-        dummy.cpp
+        types.cpp
+)
+
+target_include_directories(arch_explore_core_utils
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../include
 )
 
 # Link to main library
