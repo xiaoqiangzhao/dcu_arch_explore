@@ -11,6 +11,7 @@ if(BUILD_TESTS)
         dummy_test.cpp
         test_types.cpp
         test_memory.cpp
+        test_tensor_core.cpp
     )
 
     # Link libraries
@@ -18,6 +19,7 @@ if(BUILD_TESTS)
         PRIVATE
             arch_explore_core
             arch_explore_memory
+            arch_explore_wmma
             GTest::gtest
             GTest::gtest_main
     )

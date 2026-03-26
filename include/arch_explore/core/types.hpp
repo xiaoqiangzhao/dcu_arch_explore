@@ -14,7 +14,8 @@ enum class DataType {
     FP32,    // Single precision float (32-bit)
     INT8,    // 8-bit integer
     INT4,    // 4-bit integer (packed)
-    BF16     // Brain float 16
+    BF16,    // Brain float 16
+    INT32    // 32-bit integer (for accumulation)
 };
 
 // Template for type-specific operations
@@ -86,6 +87,19 @@ struct TypeTraits<DataType::BF16> {
 
     static ComputeType from_storage(StorageType value);
     static StorageType to_storage(ComputeType value);
+};
+
+// INT32 specialization
+template<>
+struct TypeTraits<DataType::INT32> {
+    using StorageType = int32_t;
+    using ComputeType = int32_t;
+    static constexpr size_t bits = 32;
+    static constexpr size_t bytes = 4;
+    static constexpr const char* name = "INT32";
+
+    static ComputeType from_storage(StorageType value) { return value; }
+    static StorageType to_storage(ComputeType value) { return value; }
 };
 
 // Matrix dimension types (compile-time known)
