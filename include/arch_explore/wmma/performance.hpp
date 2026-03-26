@@ -35,24 +35,30 @@ struct PerformanceConfig {
 
 // Performance metrics for a single operation
 struct OperationMetrics {
-    size_t operation_id;
-    core::DataType data_type;
-    size_t m, n, k;
-    PrecisionMode precision_mode;
+    size_t operation_id = 0;
+    core::DataType data_type = core::DataType::FP32;
+    size_t m = 0, n = 0, k = 0;
+    PrecisionMode precision_mode = PrecisionMode::FULL_PRECISION;
 
     // Timing metrics
-    size_t start_cycle;
-    size_t end_cycle;
-    size_t total_cycles;
+    size_t start_cycle = 0;
+    size_t end_cycle = 0;
+    size_t total_cycles = 0;
 
     // Resource utilization
-    double tensor_core_utilization;
-    double memory_bandwidth_utilization;
-    size_t bank_conflicts;
-    size_t pipeline_stalls;
+    double tensor_core_utilization = 0.0;
+    double memory_bandwidth_utilization = 0.0;
+    size_t bank_conflicts = 0;
+    size_t pipeline_stalls = 0;
 
     // Throughput
-    double operations_per_cycle;
+    double operations_per_cycle = 0.0;
+
+    OperationMetrics() = default;
+
+    OperationMetrics(size_t id, core::DataType dt, size_t m_val, size_t n_val, size_t k_val,
+                    PrecisionMode pm)
+        : operation_id(id), data_type(dt), m(m_val), n(n_val), k(k_val), precision_mode(pm) {}
 
     bool meets_targets(const PerformanceConfig& config) const;
     std::string to_string() const;
@@ -61,25 +67,28 @@ struct OperationMetrics {
 // Performance metrics for a benchmark run
 struct BenchmarkMetrics {
     std::string benchmark_name;
-    size_t total_operations;
-    size_t total_cycles;
+    size_t total_operations = 0;
+    size_t total_cycles = 0;
 
     // Aggregate metrics
-    double average_throughput_ops_per_cycle;
-    double average_utilization_percent;
-    double average_memory_bandwidth_gbps;
-    size_t total_bank_conflicts;
-    size_t total_pipeline_stalls;
+    double average_throughput_ops_per_cycle = 0.0;
+    double average_utilization_percent = 0.0;
+    double average_memory_bandwidth_gbps = 0.0;
+    size_t total_bank_conflicts = 0;
+    size_t total_pipeline_stalls = 0;
 
     // Per-operation metrics
     std::vector<OperationMetrics> operation_metrics;
 
     // Statistical analysis
-    double throughput_variance;
-    double utilization_variance;
-    size_t min_operation_cycles;
-    size_t max_operation_cycles;
-    size_t median_operation_cycles;
+    double throughput_variance = 0.0;
+    double utilization_variance = 0.0;
+    size_t min_operation_cycles = 0;
+    size_t max_operation_cycles = 0;
+    size_t median_operation_cycles = 0;
+
+    BenchmarkMetrics() = default;
+    explicit BenchmarkMetrics(const std::string& name) : benchmark_name(name) {}
 
     bool validate_against_theoretical(const PerformanceConfig& config) const;
     std::string to_string() const;
@@ -129,6 +138,9 @@ public:
 
     // Advance simulation cycle
     void advance_cycle();
+
+    // Get current cycle count
+    size_t get_current_cycle() const { return current_cycle_; }
 
     // Get current metrics
     BenchmarkMetrics get_current_metrics() const;

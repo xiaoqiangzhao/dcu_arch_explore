@@ -11,6 +11,7 @@
 #include "arch_explore/wmma/tensor_core.hpp"
 #include "arch_explore/memory/shared_memory.hpp"
 #include "arch_explore/memory/register_file.hpp"
+#include "arch_explore/memory/address_generator.hpp"
 
 namespace arch_explore::wmma {
 

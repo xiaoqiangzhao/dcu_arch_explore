@@ -205,4 +205,190 @@ core::DataType TensorCore::get_accumulator_type(core::DataType data_type, Precis
     }
 }
 
+// Data interface implementations
+
+template<typename T>
+void TensorCore::load_operand_a(const std::array<T, 32>& data, size_t operation_id) {
+    // Find the operation
+    auto it = std::find_if(operations_.begin(), operations_.end(),
+        [operation_id](const OperationState& op) {
+            return op.operation_id == operation_id;
+        });
+
+    if (it == operations_.end()) {
+        throw std::invalid_argument("Operation not found");
+    }
+
+    // Store operand A based on data type
+    if constexpr (std::is_same_v<T, float>) {
+        it->operand_a_fp32 = data;
+    } else if constexpr (std::is_same_v<T, uint16_t>) {
+        it->operand_a_fp16 = data;
+    } else if constexpr (std::is_same_v<T, int8_t>) {
+        it->operand_a_int8 = data;
+    }
+
+    // Check if all operands are loaded
+    it->operands_loaded = true;
+}
+
+template<typename T>
+void TensorCore::load_operand_b(const std::array<T, 32>& data, size_t operation_id) {
+    // Find the operation
+    auto it = std::find_if(operations_.begin(), operations_.end(),
+        [operation_id](const OperationState& op) {
+            return op.operation_id == operation_id;
+        });
+
+    if (it == operations_.end()) {
+        throw std::invalid_argument("Operation not found");
+    }
+
+    // Store operand B based on data type
+    if constexpr (std::is_same_v<T, float>) {
+        it->operand_b_fp32 = data;
+    } else if constexpr (std::is_same_v<T, uint16_t>) {
+        it->operand_b_fp16 = data;
+    } else if constexpr (std::is_same_v<T, int8_t>) {
+        it->operand_b_int8 = data;
+    }
+}
+
+template<typename T>
+void TensorCore::load_operand_c(const std::array<T, 32>& data, size_t operation_id) {
+    // Find the operation
+    auto it = std::find_if(operations_.begin(), operations_.end(),
+        [operation_id](const OperationState& op) {
+            return op.operation_id == operation_id;
+        });
+
+    if (it == operations_.end()) {
+        throw std::invalid_argument("Operation not found");
+    }
+
+    // Store operand C based on data type
+    if constexpr (std::is_same_v<T, float>) {
+        it->operand_c_fp32 = data;
+    } else if constexpr (std::is_same_v<T, uint16_t>) {
+        it->operand_c_fp16 = data;
+    } else if constexpr (std::is_same_v<T, int8_t>) {
+        it->operand_c_int8 = data;
+    }
+}
+
+template<typename T>
+std::array<T, 32> TensorCore::get_result_d(size_t operation_id) {
+    // Find the operation
+    auto it = std::find_if(operations_.begin(), operations_.end(),
+        [operation_id](const OperationState& op) {
+            return op.operation_id == operation_id;
+        });
+
+    if (it == operations_.end()) {
+        throw std::invalid_argument("Operation not found");
+    }
+
+    if (!it->result_ready) {
+        throw std::runtime_error("Result not ready yet");
+    }
+
+    // Return result D based on data type
+    if constexpr (std::is_same_v<T, float>) {
+        return it->result_d_fp32;
+    } else if constexpr (std::is_same_v<T, uint16_t>) {
+        return it->result_d_fp16;
+    } else if constexpr (std::is_same_v<T, int8_t>) {
+        return it->result_d_int8;
+    } else {
+        throw std::invalid_argument("Unsupported data type");
+    }
+}
+
+bool TensorCore::execute_operation(size_t operation_id) {
+    // Find the operation
+    auto it = std::find_if(operations_.begin(), operations_.end(),
+        [operation_id](const OperationState& op) {
+            return op.operation_id == operation_id;
+        });
+
+    if (it == operations_.end()) {
+        throw std::invalid_argument("Operation not found");
+    }
+
+    if (!it->operands_loaded) {
+        throw std::runtime_error("Operands not loaded");
+    }
+
+    // Simulate matrix multiply-accumulate
+    // In real implementation, this would perform actual computation
+    const auto& op = it->operation;
+
+    // Simple simulation: generate dummy results
+    for (size_t i = 0; i < 32; ++i) {
+        float a = 0.0f, b = 0.0f, c = 0.0f;
+
+        // Convert operands to float for computation
+        switch (op.data_type) {
+            case core::DataType::FP32:
+                a = it->operand_a_fp32[i];
+                b = it->operand_b_fp32[i];
+                c = it->operand_c_fp32[i];
+                break;
+            case core::DataType::FP16:
+            case core::DataType::BF16:
+                // Convert from FP16 to FP32 (simplified)
+                a = static_cast<float>(it->operand_a_fp16[i]) / 65536.0f;
+                b = static_cast<float>(it->operand_b_fp16[i]) / 65536.0f;
+                c = static_cast<float>(it->operand_c_fp16[i]) / 65536.0f;
+                break;
+            case core::DataType::INT8:
+                a = static_cast<float>(it->operand_a_int8[i]);
+                b = static_cast<float>(it->operand_b_int8[i]);
+                c = static_cast<float>(it->operand_c_int8[i]);
+                break;
+            default:
+                throw std::invalid_argument("Unsupported data type");
+        }
+
+        // Simulate matrix multiplication: D = A * B + C
+        float result = a * b + c;
+
+        // Store result based on data type
+        switch (op.data_type) {
+            case core::DataType::FP32:
+                it->result_d_fp32[i] = result;
+                break;
+            case core::DataType::FP16:
+            case core::DataType::BF16:
+                // Convert back to FP16 (simplified)
+                it->result_d_fp16[i] = static_cast<uint16_t>(result * 65536.0f);
+                break;
+            case core::DataType::INT8:
+                it->result_d_int8[i] = static_cast<int8_t>(result);
+                break;
+            default:
+                throw std::invalid_argument("Unsupported data type");
+        }
+    }
+
+    it->result_ready = true;
+    return true;
+}
+
+// Explicit template instantiations
+template void TensorCore::load_operand_a<float>(const std::array<float, 32>&, size_t);
+template void TensorCore::load_operand_b<float>(const std::array<float, 32>&, size_t);
+template void TensorCore::load_operand_c<float>(const std::array<float, 32>&, size_t);
+template std::array<float, 32> TensorCore::get_result_d<float>(size_t);
+
+template void TensorCore::load_operand_a<uint16_t>(const std::array<uint16_t, 32>&, size_t);
+template void TensorCore::load_operand_b<uint16_t>(const std::array<uint16_t, 32>&, size_t);
+template void TensorCore::load_operand_c<uint16_t>(const std::array<uint16_t, 32>&, size_t);
+template std::array<uint16_t, 32> TensorCore::get_result_d<uint16_t>(size_t);
+
+template void TensorCore::load_operand_a<int8_t>(const std::array<int8_t, 32>&, size_t);
+template void TensorCore::load_operand_b<int8_t>(const std::array<int8_t, 32>&, size_t);
+template void TensorCore::load_operand_c<int8_t>(const std::array<int8_t, 32>&, size_t);
+template std::array<int8_t, 32> TensorCore::get_result_d<int8_t>(size_t);
+
 } // namespace arch_explore::wmma

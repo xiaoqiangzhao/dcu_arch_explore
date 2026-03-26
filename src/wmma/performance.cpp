@@ -140,16 +140,9 @@ void PerformanceMonitor::record_operation_start(
 ) {
     if (!measuring_) return;
 
-    OperationMetrics metrics;
-    metrics.operation_id = operation_id;
-    metrics.data_type = data_type;
-    metrics.m = m;
-    metrics.n = n;
-    metrics.k = k;
-    metrics.precision_mode = precision_mode;
+    OperationMetrics metrics(operation_id, data_type, m, n, k, precision_mode);
     metrics.start_cycle = current_cycle_;
-    metrics.end_cycle = 0;
-    metrics.total_cycles = 0;
+    // Other fields are already initialized to 0 by the constructor
 
     ongoing_operations_[operation_id] = metrics;
 }

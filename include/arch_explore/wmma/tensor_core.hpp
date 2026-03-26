@@ -151,6 +151,50 @@ public:
     // Get accumulator data type for given precision mode
     static core::DataType get_accumulator_type(core::DataType data_type, PrecisionMode mode);
 
+    // Data interface for register file
+    /**
+     * @brief Load operand A (matrix A) from register file
+     * @tparam T Data type
+     * @param data Data for all 32 lanes
+     * @param operation_id Operation ID
+     */
+    template<typename T>
+    void load_operand_a(const std::array<T, 32>& data, size_t operation_id);
+
+    /**
+     * @brief Load operand B (matrix B) from register file
+     * @tparam T Data type
+     * @param data Data for all 32 lanes
+     * @param operation_id Operation ID
+     */
+    template<typename T>
+    void load_operand_b(const std::array<T, 32>& data, size_t operation_id);
+
+    /**
+     * @brief Load operand C (accumulator matrix) from register file
+     * @tparam T Data type
+     * @param data Data for all 32 lanes
+     * @param operation_id Operation ID
+     */
+    template<typename T>
+    void load_operand_c(const std::array<T, 32>& data, size_t operation_id);
+
+    /**
+     * @brief Get result D (result matrix) after computation
+     * @tparam T Data type
+     * @param operation_id Operation ID
+     * @return std::array<T, 32> Result data for all 32 lanes
+     */
+    template<typename T>
+    std::array<T, 32> get_result_d(size_t operation_id);
+
+    /**
+     * @brief Execute operation with loaded operands
+     * @param operation_id Operation ID
+     * @return bool True if execution started successfully
+     */
+    bool execute_operation(size_t operation_id);
+
 private:
     // Operation tracking
     struct OperationState {
@@ -159,6 +203,27 @@ private:
         size_t start_cycle;
         size_t completion_cycle;
         bool completed;
+
+        // Operand storage
+        std::array<float, 32> operand_a_fp32;
+        std::array<float, 32> operand_b_fp32;
+        std::array<float, 32> operand_c_fp32;
+        std::array<float, 32> result_d_fp32;
+
+        std::array<uint16_t, 32> operand_a_fp16;
+        std::array<uint16_t, 32> operand_b_fp16;
+        std::array<uint16_t, 32> operand_c_fp16;
+        std::array<uint16_t, 32> result_d_fp16;
+
+        std::array<int8_t, 32> operand_a_int8;
+        std::array<int8_t, 32> operand_b_int8;
+        std::array<int8_t, 32> operand_c_int8;
+        std::array<int8_t, 32> result_d_int8;
+
+        bool operands_loaded;
+        bool result_ready;
+
+        OperationState() : operands_loaded(false), result_ready(false) {}
     };
 
     TensorCoreConfig config_;

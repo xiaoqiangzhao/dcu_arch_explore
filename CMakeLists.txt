@@ -24,3 +24,13 @@ enable_testing()
 
 # Add subdirectories
 add_subdirectory(src)
+
+# Add scripts directory if it exists
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/CMakeLists.txt)
+    add_subdirectory(scripts)
+endif()
+
+# Add examples directory if it exists
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/examples/CMakeLists.txt)
+    add_subdirectory(examples)
+endif()

@@ -7,10 +7,14 @@
 #include <vector>
 #include <array>
 #include <string>
+#include <memory>
 #include "arch_explore/core/types.hpp"
 #include "arch_explore/core/constants.hpp"
 
 namespace arch_explore::memory {
+
+// Forward declaration
+class SharedMemoryBank;
 
 // SIMD32 register file configuration
 struct SIMD32RegisterFileConfig {
@@ -63,8 +67,12 @@ public:
     /**
      * @brief Construct a new SIMD32RegisterFile object
      * @param config Configuration for the register file
+     * @param shared_memory Shared memory bank for data movement
      */
-    explicit SIMD32RegisterFile(const SIMD32RegisterFileConfig& config = SIMD32RegisterFileConfig());
+    explicit SIMD32RegisterFile(
+        const SIMD32RegisterFileConfig& config = SIMD32RegisterFileConfig(),
+        std::shared_ptr<SharedMemoryBank> shared_memory = nullptr
+    );
 
     // Disable copying
     SIMD32RegisterFile(const SIMD32RegisterFile&) = delete;
@@ -118,6 +126,74 @@ public:
     void broadcast(size_t reg_index, T value);
 
     /**
+     * @brief Load data from shared memory to register file
+     * @tparam T Type of data to load
+     * @param reg_index Starting register index
+     * @param memory_base_addr Base address in shared memory
+     * @param addresses Array of addresses for each lane (32 addresses)
+     * @param data_type Data type for the operation
+     * @param layout Data layout (row-major, column-major, etc.)
+     */
+    template<typename T>
+    void load_from_memory(size_t reg_index,
+                         size_t memory_base_addr,
+                         const std::array<size_t, 32>& addresses,
+                         core::DataType data_type,
+                         core::DataLayout layout);
+
+    /**
+     * @brief Store data from register file to shared memory
+     * @tparam T Type of data to store
+     * @param reg_index Starting register index
+     * @param memory_base_addr Base address in shared memory
+     * @param addresses Array of addresses for each lane (32 addresses)
+     * @param data_type Data type for the operation
+     * @param layout Data layout (row-major, column-major, etc.)
+     */
+    template<typename T>
+    void store_to_memory(size_t reg_index,
+                        size_t memory_base_addr,
+                        const std::array<size_t, 32>& addresses,
+                        core::DataType data_type,
+                        core::DataLayout layout);
+
+    /**
+     * @brief Get operand A for tensor core (matrix A)
+     * @tparam T Type of data
+     * @param reg_index Register index
+     * @return std::array<T, 32> Data for all 32 lanes
+     */
+    template<typename T>
+    std::array<T, 32> get_operand_a(size_t reg_index);
+
+    /**
+     * @brief Get operand B for tensor core (matrix B)
+     * @tparam T Type of data
+     * @param reg_index Register index
+     * @return std::array<T, 32> Data for all 32 lanes
+     */
+    template<typename T>
+    std::array<T, 32> get_operand_b(size_t reg_index);
+
+    /**
+     * @brief Get operand C for tensor core (accumulator matrix)
+     * @tparam T Type of data
+     * @param reg_index Register index
+     * @return std::array<T, 32> Data for all 32 lanes
+     */
+    template<typename T>
+    std::array<T, 32> get_operand_c(size_t reg_index);
+
+    /**
+     * @brief Set result D from tensor core (result matrix)
+     * @tparam T Type of data
+     * @param reg_index Register index
+     * @param values Result values for all 32 lanes
+     */
+    template<typename T>
+    void set_result_d(size_t reg_index, const std::array<T, 32>& values);
+
+    /**
      * @brief Get performance statistics
      * @return RegisterFileStats Current statistics
      */
@@ -141,6 +217,18 @@ public:
     size_t get_current_cycle() const { return current_cycle_; }
 
     /**
+     * @brief Set shared memory reference for data movement
+     * @param shared_memory Shared memory bank
+     */
+    void set_shared_memory(std::shared_ptr<SharedMemoryBank> shared_memory);
+
+    /**
+     * @brief Get shared memory reference
+     * @return std::shared_ptr<SharedMemoryBank> Shared memory reference
+     */
+    std::shared_ptr<SharedMemoryBank> get_shared_memory() const { return shared_memory_; }
+
+    /**
      * @brief Advance simulation by one cycle
      */
     void advance_cycle();
@@ -151,6 +239,9 @@ private:
 
     // Configuration
     SIMD32RegisterFileConfig config_;
+
+    // Shared memory for data movement
+    std::shared_ptr<SharedMemoryBank> shared_memory_;
 
     // Performance statistics
     mutable RegisterFileStats stats_;
@@ -180,6 +271,21 @@ extern template void SIMD32RegisterFile::write<int8_t>(size_t, size_t, int8_t);
 extern template std::array<int8_t, 32> SIMD32RegisterFile::simd_read<int8_t>(size_t);
 extern template void SIMD32RegisterFile::simd_write<int8_t>(size_t, const std::array<int8_t, 32>&);
 extern template void SIMD32RegisterFile::broadcast<int8_t>(size_t, int8_t);
+
+// New template instantiations for data movement
+extern template void SIMD32RegisterFile::load_from_memory<float>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+extern template void SIMD32RegisterFile::store_to_memory<float>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+extern template std::array<float, 32> SIMD32RegisterFile::get_operand_a<float>(size_t);
+extern template std::array<float, 32> SIMD32RegisterFile::get_operand_b<float>(size_t);
+extern template std::array<float, 32> SIMD32RegisterFile::get_operand_c<float>(size_t);
+extern template void SIMD32RegisterFile::set_result_d<float>(size_t, const std::array<float, 32>&);
+
+extern template void SIMD32RegisterFile::load_from_memory<uint16_t>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+extern template void SIMD32RegisterFile::store_to_memory<uint16_t>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+extern template std::array<uint16_t, 32> SIMD32RegisterFile::get_operand_a<uint16_t>(size_t);
+extern template std::array<uint16_t, 32> SIMD32RegisterFile::get_operand_b<uint16_t>(size_t);
+extern template std::array<uint16_t, 32> SIMD32RegisterFile::get_operand_c<uint16_t>(size_t);
+extern template void SIMD32RegisterFile::set_result_d<uint16_t>(size_t, const std::array<uint16_t, 32>&);
 
 } // namespace arch_explore::memory
 

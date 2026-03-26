@@ -1,13 +1,15 @@
 // src/memory/register_file.cpp
 #include "arch_explore/memory/register_file.hpp"
+#include "arch_explore/memory/shared_memory.hpp"
 #include <stdexcept>
 #include <cstring>
 
 namespace arch_explore::memory {
 
 // Constructor
-SIMD32RegisterFile::SIMD32RegisterFile(const SIMD32RegisterFileConfig& config)
-    : config_(config) {
+SIMD32RegisterFile::SIMD32RegisterFile(const SIMD32RegisterFileConfig& config,
+                                       std::shared_ptr<SharedMemoryBank> shared_memory)
+    : config_(config), shared_memory_(shared_memory) {
 
     if (!config_.validate()) {
         throw std::invalid_argument("Invalid register file configuration");
@@ -199,9 +201,126 @@ void SIMD32RegisterFile::reset_stats() {
     stats_.reset();
 }
 
+// Set shared memory reference
+void SIMD32RegisterFile::set_shared_memory(std::shared_ptr<SharedMemoryBank> shared_memory) {
+    shared_memory_ = shared_memory;
+}
+
 // Advance simulation by one cycle
 void SIMD32RegisterFile::advance_cycle() {
     current_cycle_++;
 }
+
+// New data movement method implementations
+
+template<typename T>
+void SIMD32RegisterFile::load_from_memory(size_t reg_index,
+                                         size_t memory_base_addr,
+                                         const std::array<size_t, 32>& addresses,
+                                         core::DataType data_type,
+                                         core::DataLayout layout) {
+    if (!shared_memory_) {
+        throw std::runtime_error("Shared memory not set for register file");
+    }
+
+    stats_.load_operations++;
+    stats_.total_cycles += config_.read_latency_cycles;
+
+    // Read data from shared memory for each lane
+    for (size_t lane = 0; lane < config_.num_lanes; ++lane) {
+        // Read value from shared memory
+        T value = shared_memory_->read<T>(addresses[lane], lane);
+
+        // Write to register
+        write<T>(lane, reg_index + lane, value);
+    }
+}
+
+template<typename T>
+void SIMD32RegisterFile::store_to_memory(size_t reg_index,
+                                        size_t memory_base_addr,
+                                        const std::array<size_t, 32>& addresses,
+                                        core::DataType data_type,
+                                        core::DataLayout layout) {
+    if (!shared_memory_) {
+        throw std::runtime_error("Shared memory not set for register file");
+    }
+
+    stats_.store_operations++;
+    stats_.total_cycles += config_.write_latency_cycles;
+
+    // Write data to shared memory for each lane
+    for (size_t lane = 0; lane < config_.num_lanes; ++lane) {
+        // Read value from register
+        T value = read<T>(lane, reg_index + lane);
+
+        // Write to shared memory
+        shared_memory_->write<T>(addresses[lane], value, lane);
+    }
+}
+
+template<typename T>
+std::array<T, 32> SIMD32RegisterFile::get_operand_a(size_t reg_index) {
+    // Read operand A (matrix A) from registers
+    std::array<T, 32> result;
+    for (size_t lane = 0; lane < 32; ++lane) {
+        result[lane] = read<T>(lane, reg_index + lane);
+    }
+    stats_.read_operations += 32;
+    return result;
+}
+
+template<typename T>
+std::array<T, 32> SIMD32RegisterFile::get_operand_b(size_t reg_index) {
+    // Read operand B (matrix B) from registers
+    std::array<T, 32> result;
+    for (size_t lane = 0; lane < 32; ++lane) {
+        result[lane] = read<T>(lane, reg_index + 32 + lane); // Different register range
+    }
+    stats_.read_operations += 32;
+    return result;
+}
+
+template<typename T>
+std::array<T, 32> SIMD32RegisterFile::get_operand_c(size_t reg_index) {
+    // Read operand C (accumulator matrix) from registers
+    std::array<T, 32> result;
+    for (size_t lane = 0; lane < 32; ++lane) {
+        result[lane] = read<T>(lane, reg_index + 64 + lane); // Different register range
+    }
+    stats_.read_operations += 32;
+    return result;
+}
+
+template<typename T>
+void SIMD32RegisterFile::set_result_d(size_t reg_index, const std::array<T, 32>& values) {
+    // Write result D (result matrix) to registers
+    for (size_t lane = 0; lane < 32; ++lane) {
+        write<T>(lane, reg_index + 96 + lane, values[lane]); // Different register range
+    }
+    stats_.write_operations += 32;
+}
+
+// Explicit template instantiations for new methods
+template void SIMD32RegisterFile::load_from_memory<float>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+template void SIMD32RegisterFile::store_to_memory<float>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+template std::array<float, 32> SIMD32RegisterFile::get_operand_a<float>(size_t);
+template std::array<float, 32> SIMD32RegisterFile::get_operand_b<float>(size_t);
+template std::array<float, 32> SIMD32RegisterFile::get_operand_c<float>(size_t);
+template void SIMD32RegisterFile::set_result_d<float>(size_t, const std::array<float, 32>&);
+
+template void SIMD32RegisterFile::load_from_memory<uint16_t>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+template void SIMD32RegisterFile::store_to_memory<uint16_t>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+template std::array<uint16_t, 32> SIMD32RegisterFile::get_operand_a<uint16_t>(size_t);
+template std::array<uint16_t, 32> SIMD32RegisterFile::get_operand_b<uint16_t>(size_t);
+template std::array<uint16_t, 32> SIMD32RegisterFile::get_operand_c<uint16_t>(size_t);
+template void SIMD32RegisterFile::set_result_d<uint16_t>(size_t, const std::array<uint16_t, 32>&);
+
+template void SIMD32RegisterFile::load_from_memory<int8_t>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+template void SIMD32RegisterFile::store_to_memory<int8_t>(size_t, size_t, const std::array<size_t, 32>&, core::DataType, core::DataLayout);
+template std::array<int8_t, 32> SIMD32RegisterFile::get_operand_a<int8_t>(size_t);
+template std::array<int8_t, 32> SIMD32RegisterFile::get_operand_b<int8_t>(size_t);
+template std::array<int8_t, 32> SIMD32RegisterFile::get_operand_c<int8_t>(size_t);
+template void SIMD32RegisterFile::set_result_d<int8_t>(size_t, const std::array<int8_t, 32>&);
 
 } // namespace arch_explore::memory

@@ -14,6 +14,7 @@ if(BUILD_TESTS)
         test_tensor_core.cpp
         test_wmma_instruction.cpp
         test_performance.cpp
+        test_integration.cpp
     )
 
     # Link libraries

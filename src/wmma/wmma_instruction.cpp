@@ -175,21 +175,162 @@ bool WMMAExecutionUnit::execute(const WMMAInstruction& instruction) {
     return true;
 }
 
-bool WMMAExecutionUnit::execute_load([[maybe_unused]] const WMMAInstruction& instruction) {
-    // Simplified load implementation
-    // In real implementation, this would coordinate data movement
-    // from shared memory to registers
+bool WMMAExecutionUnit::execute_load(const WMMAInstruction& instruction) {
+    // Validate instruction has correct operands
+    if (instruction.operands.size() < 2) {
+        throw std::invalid_argument("Load instruction requires at least 2 operands");
+    }
 
-    // For now, just log and return success
+    const auto& src_operand = instruction.operands[0];  // memory operand
+    const auto& dst_operand = instruction.operands[1];  // register operand
+
+    if (!src_operand.is_memory() || !dst_operand.is_register()) {
+        throw std::invalid_argument("Load instruction requires memory source and register destination");
+    }
+
+    // Determine which matrix is being loaded
+    std::string operand_type;
+    switch (instruction.opcode) {
+        case WMMAOpcode::LOAD_A:
+            operand_type = "A";
+            break;
+        case WMMAOpcode::LOAD_B:
+            operand_type = "B";
+            break;
+        case WMMAOpcode::LOAD_C:
+            operand_type = "C";
+            break;
+        default:
+            throw std::invalid_argument("Invalid opcode for load instruction");
+    }
+
+    // Generate addresses for all 32 lanes
+    auto addresses = memory::AddressGenerator::generate_wmma_load_addresses(
+        src_operand.memory_address,
+        instruction.data_type,
+        src_operand.layout,
+        instruction.m, instruction.n, instruction.k,
+        operand_type
+    );
+
+    // Load data from shared memory to register file
+    switch (instruction.data_type) {
+        case core::DataType::FP16:
+        case core::DataType::BF16:
+            register_file_->load_from_memory<uint16_t>(
+                dst_operand.register_id,
+                src_operand.memory_address,
+                addresses,
+                instruction.data_type,
+                src_operand.layout
+            );
+            break;
+        case core::DataType::FP32:
+            register_file_->load_from_memory<float>(
+                dst_operand.register_id,
+                src_operand.memory_address,
+                addresses,
+                instruction.data_type,
+                src_operand.layout
+            );
+            break;
+        case core::DataType::INT8:
+            register_file_->load_from_memory<int8_t>(
+                dst_operand.register_id,
+                src_operand.memory_address,
+                addresses,
+                instruction.data_type,
+                src_operand.layout
+            );
+            break;
+        default:
+            throw std::invalid_argument("Unsupported data type for load operation");
+    }
+
+    // Update performance statistics
+    stats_.busy_cycles += 4; // Shared memory latency
+
     return true;
 }
 
-bool WMMAExecutionUnit::execute_store([[maybe_unused]] const WMMAInstruction& instruction) {
-    // Simplified store implementation
+bool WMMAExecutionUnit::execute_store(const WMMAInstruction& instruction) {
+    // Validate instruction has correct operands
+    if (instruction.operands.size() < 2) {
+        throw std::invalid_argument("Store instruction requires at least 2 operands");
+    }
+
+    const auto& src_operand = instruction.operands[0];  // register operand
+    const auto& dst_operand = instruction.operands[1];  // memory operand
+
+    if (!src_operand.is_register() || !dst_operand.is_memory()) {
+        throw std::invalid_argument("Store instruction requires register source and memory destination");
+    }
+
+    // Generate addresses for all 32 lanes
+    auto addresses = memory::AddressGenerator::generate_wmma_store_addresses(
+        dst_operand.memory_address,
+        instruction.data_type,
+        dst_operand.layout,
+        instruction.m, instruction.n
+    );
+
+    // Store data from register file to shared memory
+    switch (instruction.data_type) {
+        case core::DataType::FP16:
+        case core::DataType::BF16:
+            register_file_->store_to_memory<uint16_t>(
+                src_operand.register_id,
+                dst_operand.memory_address,
+                addresses,
+                instruction.data_type,
+                dst_operand.layout
+            );
+            break;
+        case core::DataType::FP32:
+            register_file_->store_to_memory<float>(
+                src_operand.register_id,
+                dst_operand.memory_address,
+                addresses,
+                instruction.data_type,
+                dst_operand.layout
+            );
+            break;
+        case core::DataType::INT8:
+            register_file_->store_to_memory<int8_t>(
+                src_operand.register_id,
+                dst_operand.memory_address,
+                addresses,
+                instruction.data_type,
+                dst_operand.layout
+            );
+            break;
+        default:
+            throw std::invalid_argument("Unsupported data type for store operation");
+    }
+
+    // Update performance statistics
+    stats_.busy_cycles += 4; // Shared memory latency
+
     return true;
 }
 
 bool WMMAExecutionUnit::execute_mma(const WMMAInstruction& instruction) {
+    // Validate instruction has correct operands
+    if (instruction.operands.size() < 4) {
+        throw std::invalid_argument("MMA instruction requires 4 operands");
+    }
+
+    // Operands: A, B, C (inputs), D (output)
+    const auto& operand_a = instruction.operands[0];  // matrix A
+    const auto& operand_b = instruction.operands[1];  // matrix B
+    const auto& operand_c = instruction.operands[2];  // matrix C (accumulator)
+    const auto& operand_d = instruction.operands[3];  // matrix D (result)
+
+    if (!operand_a.is_register() || !operand_b.is_register() ||
+        !operand_c.is_register() || !operand_d.is_register()) {
+        throw std::invalid_argument("MMA instruction requires register operands");
+    }
+
     // Create matrix operation for tensor core
     MatrixOperation op;
     op.data_type = instruction.data_type;
@@ -200,7 +341,70 @@ bool WMMAExecutionUnit::execute_mma(const WMMAInstruction& instruction) {
 
     try {
         // Schedule operation on tensor core
-        tensor_core_->schedule_operation(op);
+        size_t operation_id = tensor_core_->schedule_operation(op);
+
+        // Load operands from register file to tensor core
+        switch (instruction.data_type) {
+            case core::DataType::FP32: {
+                auto data_a = register_file_->get_operand_a<float>(operand_a.register_id);
+                auto data_b = register_file_->get_operand_b<float>(operand_b.register_id);
+                auto data_c = register_file_->get_operand_c<float>(operand_c.register_id);
+
+                tensor_core_->load_operand_a(data_a, operation_id);
+                tensor_core_->load_operand_b(data_b, operation_id);
+                tensor_core_->load_operand_c(data_c, operation_id);
+                break;
+            }
+            case core::DataType::FP16:
+            case core::DataType::BF16: {
+                auto data_a = register_file_->get_operand_a<uint16_t>(operand_a.register_id);
+                auto data_b = register_file_->get_operand_b<uint16_t>(operand_b.register_id);
+                auto data_c = register_file_->get_operand_c<uint16_t>(operand_c.register_id);
+
+                tensor_core_->load_operand_a(data_a, operation_id);
+                tensor_core_->load_operand_b(data_b, operation_id);
+                tensor_core_->load_operand_c(data_c, operation_id);
+                break;
+            }
+            case core::DataType::INT8: {
+                auto data_a = register_file_->get_operand_a<int8_t>(operand_a.register_id);
+                auto data_b = register_file_->get_operand_b<int8_t>(operand_b.register_id);
+                auto data_c = register_file_->get_operand_c<int8_t>(operand_c.register_id);
+
+                tensor_core_->load_operand_a(data_a, operation_id);
+                tensor_core_->load_operand_b(data_b, operation_id);
+                tensor_core_->load_operand_c(data_c, operation_id);
+                break;
+            }
+            default:
+                throw std::invalid_argument("Unsupported data type for MMA operation");
+        }
+
+        // Execute the operation
+        tensor_core_->execute_operation(operation_id);
+
+        // Store result back to register file
+        switch (instruction.data_type) {
+            case core::DataType::FP32: {
+                auto result = tensor_core_->get_result_d<float>(operation_id);
+                register_file_->set_result_d<float>(operand_d.register_id, result);
+                break;
+            }
+            case core::DataType::FP16:
+            case core::DataType::BF16: {
+                auto result = tensor_core_->get_result_d<uint16_t>(operation_id);
+                register_file_->set_result_d<uint16_t>(operand_d.register_id, result);
+                break;
+            }
+            case core::DataType::INT8: {
+                auto result = tensor_core_->get_result_d<int8_t>(operation_id);
+                register_file_->set_result_d<int8_t>(operand_d.register_id, result);
+                break;
+            }
+            default:
+                throw std::invalid_argument("Unsupported data type for result storage");
+        }
+
         return true;
     } catch (const std::exception& e) {
         // Log error

@@ -14,7 +14,7 @@ TEST(PerformanceMonitorTest, BasicConstruction) {
     // Create components
     auto tensor_core = std::make_shared<TensorCore>();
     auto shared_memory = std::make_shared<SharedMemoryBank>();
-    auto register_file = std::make_shared<SIMD32RegisterFile>();
+    auto register_file = std::make_shared<SIMD32RegisterFile>(SIMD32RegisterFileConfig(), shared_memory);
 
     // Create execution unit
     auto execution_unit = std::make_shared<WMMAExecutionUnit>(
@@ -40,7 +40,7 @@ TEST(PerformanceMonitorTest, MeasurementLifecycle) {
     // Create components
     auto tensor_core = std::make_shared<TensorCore>();
     auto shared_memory = std::make_shared<SharedMemoryBank>();
-    auto register_file = std::make_shared<SIMD32RegisterFile>();
+    auto register_file = std::make_shared<SIMD32RegisterFile>(SIMD32RegisterFileConfig(), shared_memory);
 
     // Create execution unit
     auto execution_unit = std::make_shared<WMMAExecutionUnit>(
@@ -92,7 +92,7 @@ TEST(PerformanceMonitorTest, OperationMetrics) {
     // Create components
     auto tensor_core = std::make_shared<TensorCore>();
     auto shared_memory = std::make_shared<SharedMemoryBank>();
-    auto register_file = std::make_shared<SIMD32RegisterFile>();
+    auto register_file = std::make_shared<SIMD32RegisterFile>(SIMD32RegisterFileConfig(), shared_memory);
 
     // Create execution unit
     auto execution_unit = std::make_shared<WMMAExecutionUnit>(
@@ -140,7 +140,7 @@ TEST(PerformanceMonitorTest, Validation) {
     // Create components
     auto tensor_core = std::make_shared<TensorCore>();
     auto shared_memory = std::make_shared<SharedMemoryBank>();
-    auto register_file = std::make_shared<SIMD32RegisterFile>();
+    auto register_file = std::make_shared<SIMD32RegisterFile>(SIMD32RegisterFileConfig(), shared_memory);
 
     // Create execution unit
     auto execution_unit = std::make_shared<WMMAExecutionUnit>(
@@ -177,7 +177,7 @@ TEST(PerformanceMonitorTest, PerformanceReport) {
     // Create components
     auto tensor_core = std::make_shared<TensorCore>();
     auto shared_memory = std::make_shared<SharedMemoryBank>();
-    auto register_file = std::make_shared<SIMD32RegisterFile>();
+    auto register_file = std::make_shared<SIMD32RegisterFile>(SIMD32RegisterFileConfig(), shared_memory);
 
     // Create execution unit
     auto execution_unit = std::make_shared<WMMAExecutionUnit>(
@@ -220,7 +220,7 @@ TEST(PerformanceMonitorTest, CSVOutput) {
     // Create components
     auto tensor_core = std::make_shared<TensorCore>();
     auto shared_memory = std::make_shared<SharedMemoryBank>();
-    auto register_file = std::make_shared<SIMD32RegisterFile>();
+    auto register_file = std::make_shared<SIMD32RegisterFile>(SIMD32RegisterFileConfig(), shared_memory);
 
     // Create execution unit
     auto execution_unit = std::make_shared<WMMAExecutionUnit>(
