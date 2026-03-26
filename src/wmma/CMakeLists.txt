@@ -1,7 +1,7 @@
 # WMMA components library
 add_library(arch_explore_wmma
     tensor_core.cpp
-    # wmma_instruction.cpp
+    wmma_instruction.cpp
     # performance.cpp
 )
 

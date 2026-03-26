@@ -12,6 +12,7 @@ if(BUILD_TESTS)
         test_types.cpp
         test_memory.cpp
         test_tensor_core.cpp
+        test_wmma_instruction.cpp
     )
 
     # Link libraries
