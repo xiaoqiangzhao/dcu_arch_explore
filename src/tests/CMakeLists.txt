@@ -10,12 +10,14 @@ if(BUILD_TESTS)
     add_executable(arch_explore_tests
         dummy_test.cpp
         test_types.cpp
+        test_memory.cpp
     )
 
     # Link libraries
     target_link_libraries(arch_explore_tests
         PRIVATE
             arch_explore_core
+            arch_explore_memory
             GTest::gtest
             GTest::gtest_main
     )

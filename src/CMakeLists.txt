@@ -5,6 +5,7 @@ add_library(arch_explore_core INTERFACE)
 # Add subdirectories
 add_subdirectory(core)
 add_subdirectory(utils)
+add_subdirectory(memory)
 add_subdirectory(tests)
 
 # Public include directory
